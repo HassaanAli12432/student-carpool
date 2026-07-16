@@ -2,7 +2,7 @@
   "name": "@student-carpool/mobile",
   "version": "0.1.0",
   "private": true,
-  "main": "expo/AppEntry.js",
+  "main": "index.ts",
   "scripts": {
     "dev": "expo start",
     "build": "expo export",
@@ -16,7 +16,7 @@
     "expo-secure-store": "~15.0.7",
     "expo-status-bar": "~3.0.8",
     "react": "19.1.0",
-    "react-native": "0.81.4",
+    "react-native": "0.81.5",
     "zustand": "^5.0.2"
   },
   "devDependencies": {

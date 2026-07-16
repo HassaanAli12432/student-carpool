@@ -4,5 +4,5 @@
     "jsx": "react-native",
     "noEmit": true
   },
-  "include": ["App.tsx", "src"]
+  "include": ["App.tsx", "index.ts", "src"]
 }
