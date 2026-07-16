@@ -1,7 +1,7 @@
-import fp from "fastify-plugin";
 import { prisma } from "@student-carpool/db";
+import type { FastifyPluginAsync } from "fastify";
 
-export const authPlugin = fp(async (app) => {
+export const authPlugin: FastifyPluginAsync = async (app) => {
   app.decorateRequest("currentUser", undefined);
 
   app.decorate("authenticate", async (request) => {
@@ -23,7 +23,7 @@ export const authPlugin = fp(async (app) => {
       roles: user.roles
     };
   });
-});
+};
 
 declare module "fastify" {
   interface FastifyInstance {
