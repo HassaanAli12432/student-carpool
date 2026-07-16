@@ -10,11 +10,11 @@ export async function createAuthTokens(
 ) {
   const accessToken = app.jwt.sign(
     {
+      sub: user.id,
       email: user.email,
       roles: user.roles
     },
     {
-      sub: user.id,
       expiresIn: "15m"
     }
   );

@@ -1,8 +1,9 @@
 import { prisma } from "@student-carpool/db";
 import type { FastifyPluginAsync } from "fastify";
+import fp from "fastify-plugin";
 
-export const authPlugin: FastifyPluginAsync = async (app) => {
-  app.decorateRequest("currentUser", undefined);
+const authPluginImpl: FastifyPluginAsync = async (app) => {
+  app.decorateRequest("currentUser", null);
 
   app.decorate("authenticate", async (request) => {
     const payload = await request.jwtVerify<{ sub: string; email: string; roles: string[] }>();
@@ -17,13 +18,24 @@ export const authPlugin: FastifyPluginAsync = async (app) => {
       throw error;
     }
 
-    request.currentUser = {
-      id: user.id,
-      email: user.email,
-      roles: user.roles
-    };
+    Object.defineProperty(request, "currentUser", {
+      configurable: true,
+      enumerable: true,
+      value: {
+        id: user.id,
+        email: user.email,
+        roles: user.roles
+      },
+      writable: true
+    });
+
+    app.log.debug({ userId: user.id }, "Authenticated request");
   });
 };
+
+export const authPlugin = fp(authPluginImpl, {
+  name: "auth-plugin"
+});
 
 declare module "fastify" {
   interface FastifyInstance {
