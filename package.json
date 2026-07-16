@@ -1,0 +1,23 @@
+{
+  "name": "student-carpool",
+  "private": true,
+  "version": "0.1.0",
+  "description": "University-verified carpool platform for students and faculty.",
+  "scripts": {
+    "dev": "pnpm --parallel dev",
+    "dev:api": "pnpm --filter @student-carpool/api dev",
+    "dev:admin": "pnpm --filter @student-carpool/admin dev",
+    "dev:mobile": "pnpm --filter @student-carpool/mobile dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "db:generate": "pnpm --filter @student-carpool/db generate",
+    "db:migrate": "pnpm --filter @student-carpool/db migrate",
+    "db:studio": "pnpm --filter @student-carpool/db studio"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "packageManager": "pnpm@9.12.3"
+}

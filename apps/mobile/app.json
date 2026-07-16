@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "Carpool Campus",
+    "slug": "carpool-campus",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "carpoolcampus",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.carpoolcampus.mobile"
+    },
+    "android": {
+      "package": "com.carpoolcampus.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#0f766e"
+      }
+    },
+    "plugins": [
+      "expo-secure-store"
+    ]
+  }
+}

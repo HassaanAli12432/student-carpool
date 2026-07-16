@@ -1,0 +1,264 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  RIDER
+  DRIVER
+  ADMIN
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum RideStatus {
+  ACTIVE
+  PAUSED
+  CANCELLED
+  COMPLETED
+}
+
+enum RideRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+  EXPIRED
+}
+
+enum GenderPreference {
+  ANY
+  SAME_GENDER_ONLY
+  FEMALE_ONLY
+}
+
+model University {
+  id             String   @id @default(uuid())
+  name           String
+  emailDomain    String   @unique
+  city           String
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  users User[]
+}
+
+model User {
+  id                 String             @id @default(uuid())
+  email              String             @unique
+  fullName           String?
+  phoneNumber        String?
+  gender             Gender?
+  photoUrl           String?
+  roles              UserRole[]         @default([RIDER])
+  universityId       String?
+  verificationStatus VerificationStatus @default(PENDING)
+  ratingAverage      Decimal            @default(0) @db.Decimal(3, 2)
+  ratingCount        Int                @default(0)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  university       University?        @relation(fields: [universityId], references: [id])
+  sessions         Session[]
+  otpCodes         OtpCode[]
+  verifications    UserVerification[]
+  vehicles         Vehicle[]
+  ridesAsDriver    Ride[]             @relation("DriverRides")
+  rideRequests     RideRequest[]
+  rideParticipants RideParticipant[]
+  sentMessages     Message[]
+  ratingsGiven     Rating[]           @relation("RatingsGiven")
+  ratingsReceived  Rating[]           @relation("RatingsReceived")
+  safetyReports    SafetyIncident[]
+  notifications    Notification[]
+}
+
+model OtpCode {
+  id        String    @id @default(uuid())
+  email     String
+  codeHash  String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id])
+
+  @@index([email, createdAt])
+}
+
+model Session {
+  id           String    @id @default(uuid())
+  userId       String
+  refreshHash  String    @unique
+  deviceName   String?
+  lastUsedAt   DateTime  @default(now())
+  revokedAt    DateTime?
+  expiresAt    DateTime
+  createdAt    DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UserVerification {
+  id          String             @id @default(uuid())
+  userId      String
+  documentUrl String
+  cnicLast4   String
+  status      VerificationStatus @default(PENDING)
+  notes       String?
+  reviewedAt  DateTime?
+  createdAt   DateTime           @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Vehicle {
+  id           String   @id @default(uuid())
+  driverId     String
+  make         String
+  model        String
+  year         Int
+  color        String
+  licensePlate String
+  verified     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  driver User   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  rides  Ride[]
+}
+
+model Ride {
+  id               String           @id @default(uuid())
+  driverId         String
+  vehicleId        String?
+  originAddress    String
+  originLat        Decimal          @db.Decimal(9, 6)
+  originLng        Decimal          @db.Decimal(9, 6)
+  destinationAddress String
+  destinationLat   Decimal          @db.Decimal(9, 6)
+  destinationLng   Decimal          @db.Decimal(9, 6)
+  routePolyline    String?
+  departureAt      DateTime
+  seatsTotal       Int
+  seatsAvailable   Int
+  costPerSeat      Int
+  genderPreference GenderPreference @default(ANY)
+  instantMatch     Boolean          @default(false)
+  status           RideStatus       @default(ACTIVE)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  driver       User              @relation("DriverRides", fields: [driverId], references: [id], onDelete: Cascade)
+  vehicle      Vehicle?          @relation(fields: [vehicleId], references: [id])
+  requests     RideRequest[]
+  participants RideParticipant[]
+  messages     Message[]
+  ratings      Rating[]
+  incidents    SafetyIncident[]
+
+  @@index([departureAt, status])
+  @@index([originLat, originLng])
+  @@index([destinationLat, destinationLng])
+}
+
+model RideRequest {
+  id          String            @id @default(uuid())
+  rideId      String
+  riderId     String
+  status      RideRequestStatus @default(PENDING)
+  requestedAt DateTime          @default(now())
+  respondedAt DateTime?
+
+  ride  Ride @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  rider User @relation(fields: [riderId], references: [id], onDelete: Cascade)
+
+  @@unique([rideId, riderId])
+}
+
+model RideParticipant {
+  id         String    @id @default(uuid())
+  rideId     String
+  userId     String
+  role       UserRole
+  joinedAt   DateTime  @default(now())
+  departedAt DateTime?
+  arrivedAt  DateTime?
+
+  ride Ride @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([rideId, userId])
+}
+
+model Message {
+  id        String    @id @default(uuid())
+  rideId    String
+  senderId  String
+  content   String
+  sentAt    DateTime  @default(now())
+  deletedAt DateTime?
+
+  ride   Ride @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  sender User @relation(fields: [senderId], references: [id], onDelete: Cascade)
+}
+
+model Rating {
+  id        String   @id @default(uuid())
+  rideId    String
+  raterId   String
+  rateeId   String
+  score     Int
+  comment   String?
+  createdAt DateTime @default(now())
+
+  ride  Ride @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  rater User @relation("RatingsGiven", fields: [raterId], references: [id], onDelete: Cascade)
+  ratee User @relation("RatingsReceived", fields: [rateeId], references: [id], onDelete: Cascade)
+
+  @@unique([rideId, raterId, rateeId])
+}
+
+model SafetyIncident {
+  id          String    @id @default(uuid())
+  rideId      String?
+  reporterId  String
+  type        String
+  description String
+  status      String    @default("OPEN")
+  resolvedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  ride     Ride? @relation(fields: [rideId], references: [id])
+  reporter User  @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  type      String
+  title     String
+  body      String
+  read      Boolean  @default(false)
+  rideId    String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
